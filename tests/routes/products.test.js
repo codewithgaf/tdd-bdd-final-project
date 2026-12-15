@@ -251,5 +251,95 @@ describe('Product Routes', () => {
         expect(response.body.length).toBe(1);
         expect(response.body[0].available).toBe(true);
     });
-      
+
+describe('Error Handling and Additional Coverage', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+  
+    test('should return 400 when product creation fails', async () => {
+      jest.spyOn(Product, 'create').mockRejectedValue(
+        new Error('Database creation error')
+      );
+  
+      const productData = ProductFactory.build();
+  
+      const response = await request(app)
+        .post(BASE_URL)
+        .send(productData)
+        .expect(400);
+  
+      expect(response.body.error).toBe('Bad Request');
+      expect(response.body.message).toBe('Database creation error');
+    });
+  
+    test('should return 500 when retrieving a product causes a database error', async () => {
+      jest.spyOn(Product, 'findByPk').mockRejectedValue(
+        new Error('Database retrieval error')
+      );
+  
+      await request(app)
+        .get(`${BASE_URL}/1`)
+        .expect(500);
+    });
+  
+    test('should return 500 when updating a product causes a database error', async () => {
+      jest.spyOn(Product, 'findByPk').mockRejectedValue(
+        new Error('Database update error')
+      );
+  
+      await request(app)
+        .put(`${BASE_URL}/1`)
+        .send({ name: 'Updated Product' })
+        .expect(500);
+    });
+  
+    test('should return 400 when product update fails validation', async () => {
+      const product = await Product.create(ProductFactory.build());
+  
+      jest.spyOn(Product, 'findByPk').mockResolvedValue(product);
+  
+      jest.spyOn(product, 'update').mockRejectedValue(
+        Object.assign(new Error('Invalid product data'), {
+          name: 'SequelizeValidationError'
+        })
+      );
+  
+      const response = await request(app)
+        .put(`${BASE_URL}/${product.id}`)
+        .send({ name: 'Updated Product' })
+        .expect(400);
+  
+      expect(response.body.error).toBe('Invalid product data');
+    });
+  
+    test('should return 500 when deleting a product causes a database error', async () => {
+      jest.spyOn(Product, 'findByPk').mockRejectedValue(
+        new Error('Database deletion error')
+      );
+  
+      await request(app)
+        .delete(`${BASE_URL}/1`)
+        .expect(500);
+    });
+  
+    test('should return 400 for an invalid availability filter', async () => {
+      const response = await request(app)
+        .get(`${BASE_URL}?availability=invalid`)
+        .expect(400);
+  
+      expect(response.body.error).toBe('Invalid availability value');
+    });
+  
+    test('should return 500 when listing products causes a database error', async () => {
+      jest.spyOn(Product, 'findAll').mockRejectedValue(
+        new Error('Database listing error')
+      );
+  
+      await request(app)
+        .get(BASE_URL)
+        .expect(500);
+    });
+  });
+  
 });

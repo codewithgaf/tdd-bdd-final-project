@@ -164,6 +164,19 @@ describe('Product Model', () => {
           expect(product.category).toBe(category);
         }
     });
-  });
+    
+    test('should find products by price', async () => {
+        const productData = ProductFactory.build();
+        delete productData.id;
+      
+        const savedProduct = await Product.create(productData);
+      
+        const found = await Product.findByPrice(productData.price);
+      
+        expect(found.length).toBe(1);
+        expect(found[0].id).toBe(savedProduct.id);
+        expect(parseFloat(found[0].price)).toBe(productData.price);
+    });
+    });
   
 });
