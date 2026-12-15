@@ -109,4 +109,40 @@ When('I change {string} to {string}', async function (fieldName, newValue) {
 });
 
 
+// Click a button using its ID
+When('I press the {string} button', async function (buttonText) {
+    const button = await getButton(buttonText);
+    await driver.wait(until.elementIsVisible(button), 10000);
+    await driver.wait(until.elementIsEnabled(button), 10000);
+    await button.click();
+  });
+  
+// Verify that a message appears on the page
+Then('I should see the message {string}', async function (expectedMessage) {
+    await driver.wait(async function () {
+      const pageSource = await driver.getPageSource();
+      return pageSource.includes(expectedMessage);
+    }, 10000, `Expected message "${expectedMessage}" to appear`);
+});
+  
+// Verify that a product appears in the results
+Then('I should see {string} in the results', async function (productName) {
+    const pageSource = await driver.getPageSource();
+  
+    assert.ok(
+      pageSource.includes(productName),
+      `Expected "${productName}" to appear in the search results`
+    );
+});
+  
+// Verify that a product does not appear in the results
+Then('I should not see {string} in the results', async function (productName) {
+    const pageSource = await driver.getPageSource();
+  
+    assert.strictEqual(
+      pageSource.includes(productName),
+      false,
+      `Expected "${productName}" not to appear in the search results`
+    );
+  });
 
